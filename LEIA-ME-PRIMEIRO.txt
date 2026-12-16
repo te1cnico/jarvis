@@ -1,0 +1,48 @@
+JARVIS - assistente de voz que roda no seu PC, sem enviar sua voz para a nuvem
+==============================================================================
+
+PRIMEIROS PASSOS (leva uns 15 minutos)
+
+1) EXTRAIA o zip inteiro.
+   Clique com o botao direito no arquivo .zip e escolha "Extrair tudo...".
+   NAO abra o programa de dentro do zip: ele nao funciona assim.
+
+2) TESTE SEM VOZ (para ver se abre).
+   Dois cliques em  Jarvis-texto.bat
+   Escreva:  abrir calculadora   e aperte Enter.
+   Para sair, escreva:  sair
+
+   Se o Windows mostrar "O Windows protegeu o computador":
+   clique em "Mais informacoes" e depois em "Executar assim mesmo".
+   (O programa e novo e nao tem assinatura paga. O codigo e aberto no GitHub.)
+
+3) BAIXE A VOZ E O RECONHECIMENTO (so uma vez, precisa de internet).
+   Eles nao vem no zip porque sao grandes e tem licenca propria.
+   O passo a passo, com os links, esta no README.md desta pasta,
+   nas secoes "Whisper" e "Piper".
+   Ao final, esta pasta deve ter as pastas  whisper  e  piper.
+
+4) USE.
+   Jarvis-sempre.bat  -> fica ouvindo. Diga:  "computador, abre o Word"
+   Jarvis-voz.bat     -> aperte Enter e fale.
+
+COMO ABRIR O CMD (janela preta), se algum passo pedir
+   - Aperte a tecla Windows, digite  cmd  e aperte Enter.
+   - Cole o comando com o botao direito do mouse e aperte Enter.
+   - Espere terminar (volta a aparecer o cursor). Nao feche antes.
+
+ATUALIZACOES
+   Ao abrir, o Jarvis confere se existe versao nova no GitHub e avisa
+   (na tela e em voz). Ele NAO baixa nada sozinho.
+   Para atualizar: feche o Jarvis, baixe o novo Jarvis-windows.zip,
+   extraia na mesma pasta e escolha "Substituir". Suas configuracoes
+   e o que voce ensinou ficam guardados.
+   Para desligar o aviso, no arquivo data\config.json coloque:
+       "verificar_atualizacao": false
+
+INICIAR COM O WINDOWS
+   Ativar:     dois cliques em Ativar-inicio-com-windows.bat
+   Desativar:  dois cliques em Desativar-inicio-com-windows.bat
+
+PROBLEMAS?  Veja "Solucao de problemas" no README.md ou abra um pedido de
+ajuda (Issue) na pagina do projeto no GitHub.

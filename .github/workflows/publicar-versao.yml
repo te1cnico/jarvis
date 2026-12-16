@@ -1,0 +1,53 @@
+# Quando você cria uma versão (tag "v0.5.0", por exemplo), o GitHub compila o Jarvis
+# para Windows e publica o .zip na página "Releases". É esse .zip que as pessoas baixam,
+# e é a existência de uma versão maior que faz o Jarvis avisar "há uma versão nova".
+name: Publicar versão
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir se a tag bate com o Cargo.toml
+        shell: bash
+        run: |
+          versao=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          if [ "v$versao" != "$GITHUB_REF_NAME" ]; then
+            echo "A tag $GITHUB_REF_NAME não bate com a versão do Cargo.toml (v$versao)."
+            exit 1
+          fi
+
+      - name: Compilar
+        shell: bash
+        run: cargo build --release
+
+      - name: Montar o pacote
+        shell: bash
+        run: |
+          mkdir -p Jarvis/data
+          cp target/release/ouvir.exe target/release/jarvis.exe Jarvis/
+          cp portatil/Jarvis-voz.bat portatil/Jarvis-sempre.bat portatil/Jarvis-texto.bat Jarvis/
+          cp portatil/Ativar-inicio-com-windows.bat portatil/Desativar-inicio-com-windows.bat Jarvis/
+          cp data/comandos.padrao.json data/sites.padrao.json data/config.exemplo.json Jarvis/data/
+          cp LICENSE README.md LEIA-ME-PRIMEIRO.txt Jarvis/
+
+      - name: Compactar
+        shell: pwsh
+        run: Compress-Archive -Path Jarvis -DestinationPath Jarvis-windows.zip
+
+      - name: Publicar na página de Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" Jarvis-windows.zip \
+            --title "Jarvis $GITHUB_REF_NAME" \
+            --generate-notes

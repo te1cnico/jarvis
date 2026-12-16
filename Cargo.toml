@@ -1,0 +1,19 @@
+[package]
+name = "jarvis"
+version = "0.5.0"
+edition = "2021"
+default-run = "jarvis"
+
+[dependencies]
+chrono = "0.4"
+cpal = "0.15"
+linfa = "0.9"
+linfa-logistic = "0.9"
+ndarray = "0.16"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", default-features = false, features = ["json", "tls"] }
+unicode-normalization = "0.1"
+
+[profile.dev.package."*"]
+opt-level = 3

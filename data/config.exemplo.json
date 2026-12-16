@@ -1,0 +1,20 @@
+{
+  "nome": "Seu Nome",
+  "tratamento": "",
+  "ativacao": "computador",
+  "ativacao_extra": [
+    "comptador",
+    "computadô",
+    "computadora"
+  ],
+  "falar": true,
+  "voz": "piper",
+  "personalidade": true,
+  "conversa": true,
+  "internet": true,
+  "ia_modelo": "qwen2.5:3b",
+  "ia_endereco": "http://127.0.0.1:11434",
+  "busca_chave": "",
+  "verificar_atualizacao": true,
+  "repositorio": "te1cnico/jarvis"
+}

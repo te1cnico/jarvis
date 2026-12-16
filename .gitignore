@@ -1,0 +1,40 @@
+# compilado
+/target
+Cargo.lock.bak
+
+# binários e modelos grandes (cada um tem licença própria; baixe conforme o README)
+/whisper
+/piper
+/kokoro
+/vosk
+/modelo
+/modelos-ollama
+/Jarvis-portatil
+*.onnx
+*.bin
+*.gguf
+*.zip
+*.7z
+*.exe
+
+# áudio (pode conter a sua voz)
+*.wav
+*.mp3
+
+# dados pessoais e de uso
+data/config.json
+data/comandos.json
+data/sites.json
+data/config.exemplo-jarvis.json
+data/apelidos.json
+data/programas.json
+data/usados.txt
+data/nao_entendi.txt
+data/dica.txt
+data/voz.txt
+
+# segredos: NUNCA publique chaves, tokens ou certificados
+*.key
+*.pem
+*.pfx
+.env
