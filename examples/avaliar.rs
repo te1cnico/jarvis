@@ -1,7 +1,7 @@
 use jarvis::*;
 use std::path::Path;
 fn main() -> Res<()> {
-    let c = Cerebro::treinar(&carregar(Path::new("data/comandos.json"))?)?;
+    let c = Cerebro::treinar(&carregar(Path::new("data/comandos.padrao.json"))?)?;
     for f in [
         "abre a calculadora",
         "abrir navegador",

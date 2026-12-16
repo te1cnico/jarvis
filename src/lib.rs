@@ -86,14 +86,32 @@ pub fn salvar(caminho: &Path, dados: &Dataset) -> Res<()> {
     Ok(())
 }
 
+/// Esta pasta é a do Jarvis? (tem `data` com os comandos, ou com o modelo `comandos.padrao.json`
+/// que vem no pacote baixado do GitHub.)
+fn pasta_do_jarvis(p: &Path) -> bool {
+    let data = p.join("data");
+    data.join("comandos.json").exists() || data.join("comandos.padrao.json").exists()
+}
+
+/// Acha a pasta do Jarvis a partir do caminho do programa (ele mesmo e até 4 pastas acima).
+pub fn achar_raiz(exe: &Path) -> Option<std::path::PathBuf> {
+    exe.ancestors()
+        .skip(1)
+        .take(4)
+        .find(|p| pasta_do_jarvis(p))
+        .map(Path::to_path_buf)
+}
+
 /// Pasta do Jarvis (a que tem `data`, `whisper` e `piper`). Procura ao lado do
 /// programa e nas pastas acima dele, então funciona em qualquer lugar do PC.
 pub fn raiz() -> std::path::PathBuf {
     if let Ok(exe) = std::env::current_exe() {
-        for p in exe.ancestors().skip(1).take(4) {
-            if p.join("data").join("comandos.json").exists() {
-                return p.to_path_buf();
-            }
+        if let Some(r) = achar_raiz(&exe) {
+            return r;
+        }
+        // Pacote sem `data` ainda: usa a pasta do programa. Nunca o caminho de quem compilou.
+        if let Some(pai) = exe.parent() {
+            return pai.to_path_buf();
         }
     }
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -273,10 +291,30 @@ impl Cerebro {
 
 #[cfg(test)]
 mod testes {
+    #[test]
+    fn acha_a_pasta_do_pacote_baixado() {
+        // pacote do GitHub: só existe data/comandos.padrao.json (comandos.json nasce no 1º uso)
+        let base = std::env::temp_dir().join(format!("jarvis_raiz_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("Jarvis").join("data")).unwrap();
+        std::fs::write(
+            base.join("Jarvis")
+                .join("data")
+                .join("comandos.padrao.json"),
+            "{}",
+        )
+        .unwrap();
+        let exe = base.join("Jarvis").join("ouvir.exe");
+        assert_eq!(achar_raiz(&exe), Some(base.join("Jarvis")));
+        // pasta sem data: não inventa caminho
+        assert_eq!(achar_raiz(&base.join("Outra").join("x.exe")), None);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
     use super::*;
 
     fn cerebro() -> Cerebro {
-        let caminho = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/comandos.json");
+        let caminho = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/comandos.padrao.json");
         Cerebro::treinar(&carregar(&caminho).unwrap()).unwrap()
     }
 
@@ -325,7 +363,7 @@ mod testes {
 
     #[test]
     fn aprende_frase_nova() {
-        let caminho = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/comandos.json");
+        let caminho = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/comandos.padrao.json");
         let mut dados = carregar(&caminho).unwrap();
         let frase = "bora surfar na web";
         assert_eq!(

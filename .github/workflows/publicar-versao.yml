@@ -39,6 +39,18 @@ jobs:
           cp data/comandos.padrao.json data/sites.padrao.json data/config.exemplo.json Jarvis/data/
           cp LICENSE README.md LEIA-ME-PRIMEIRO.txt Jarvis/
 
+      - name: Anotar as impressões digitais (SHA256) dos programas
+        shell: bash
+        run: |
+          {
+            echo "## Conferir o download (SHA256)"
+            echo "Se o antivírus reclamar, compare o SHA256 do arquivo extraído com o abaixo (no CMD: \`certutil -hashfile ouvir.exe SHA256\`)."
+            echo '```'
+            (cd Jarvis && sha256sum ouvir.exe jarvis.exe)
+            echo '```'
+            echo "O Jarvis não tem assinatura digital paga, por isso alguns antivírus o marcam como suspeito sem motivo (falso positivo). O código-fonte e o robô que compila estão neste repositório."
+          } > notas.md
+
       - name: Compactar
         shell: pwsh
         run: Compress-Archive -Path Jarvis -DestinationPath Jarvis-windows.zip
@@ -50,4 +62,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" Jarvis-windows.zip \
             --title "Jarvis $GITHUB_REF_NAME" \
-            --generate-notes
+            --notes-file notas.md --generate-notes
