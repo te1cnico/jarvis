@@ -1,4 +1,4 @@
-# Quando você cria uma versão (tag "v0.5.0", por exemplo), o GitHub compila o Jarvis
+# Quando você cria uma versão (tag "v0.6.2", por exemplo), o GitHub compila o Jarvis
 # para Windows e publica o .zip na página "Releases". É esse .zip que as pessoas baixam,
 # e é a existência de uma versão maior que faz o Jarvis avisar "há uma versão nova".
 name: Publicar versão
@@ -25,6 +25,26 @@ jobs:
             exit 1
           fi
 
+      - name: Conferir se todos os arquivos obrigatórios estão no repositório
+        shell: bash
+        run: |
+          faltando=0
+          for f in LICENSE README.md LEIA-ME-PRIMEIRO.txt Cargo.toml Cargo.lock \
+            assets/rosto.gif docs/pix-qrcode.jpg docs/paypal-qrcode.png \
+            data/comandos.padrao.json data/sites.padrao.json data/config.exemplo.json \
+            portatil/Jarvis-janela.bat portatil/Jarvis-voz.bat portatil/Jarvis-sempre.bat portatil/Jarvis-texto.bat \
+            portatil/Instalar-Whisper-e-Piper.bat portatil/Instalar-Whisper-e-Piper.ps1 \
+            portatil/Ativar-inicio-com-windows.bat portatil/Desativar-inicio-com-windows.bat; do
+            if [ ! -f "$f" ]; then
+              echo "FALTA no repositório: $f"
+              faltando=1
+            fi
+          done
+          if [ "$faltando" != "0" ]; then
+            echo "Coloque os arquivos que faltam na pasta do projeto, faça o commit e o Push origin, e crie a tag de novo."
+            exit 1
+          fi
+
       - name: Compilar
         shell: bash
         run: cargo build --release
@@ -35,7 +55,7 @@ jobs:
           mkdir -p Jarvis/data
           cp target/release/ouvir.exe target/release/jarvis.exe target/release/janela.exe Jarvis/
           cp portatil/Jarvis-janela.bat portatil/Jarvis-voz.bat portatil/Jarvis-sempre.bat portatil/Jarvis-texto.bat Jarvis/
-          cp portatil/Instalar-IA-local.bat Jarvis/
+          cp portatil/Instalar-Whisper-e-Piper.bat portatil/Instalar-Whisper-e-Piper.ps1 Jarvis/
           cp portatil/Ativar-inicio-com-windows.bat portatil/Desativar-inicio-com-windows.bat Jarvis/
           cp data/comandos.padrao.json data/sites.padrao.json data/config.exemplo.json Jarvis/data/
           cp LICENSE README.md LEIA-ME-PRIMEIRO.txt Jarvis/
