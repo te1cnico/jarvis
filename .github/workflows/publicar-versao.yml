@@ -1,4 +1,4 @@
-# Quando você cria uma versão (tag "v0.6.2", por exemplo), o GitHub compila o Jarvis
+# Quando você cria uma versão (tag "v0.6.3", por exemplo), o GitHub compila o Jarvis
 # para Windows e publica o .zip na página "Releases". É esse .zip que as pessoas baixam,
 # e é a existência de uma versão maior que faz o Jarvis avisar "há uma versão nova".
 name: Publicar versão

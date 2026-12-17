@@ -31,6 +31,10 @@ pub struct Config {
     pub repositorio: String,
     /// Animação (rosto) no fundo da janela do Jarvis.
     pub janela_animacao: bool,
+    /// Arquivo de fundo da janela (GIF, PNG ou JPG). Vazio: o rosto que vem no programa.
+    pub janela_fundo: String,
+    /// Mostrar, na janela, a divulgação dos outros apps do criador.
+    pub janela_anuncios: bool,
     /// Modelo do Ollama (ex.: "qwen2.5:3b").
     pub ia_modelo: String,
     /// Endereço do Ollama. Só aceita o próprio PC.
@@ -55,6 +59,8 @@ impl Default for Config {
             verificar_atualizacao: true,
             repositorio: crate::atualizacao::REPOSITORIO_PADRAO.into(),
             janela_animacao: true,
+            janela_fundo: String::new(),
+            janela_anuncios: true,
             ia_modelo: "qwen2.5:3b".into(),
             ia_endereco: "http://127.0.0.1:11434".into(),
         }

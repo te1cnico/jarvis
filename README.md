@@ -159,17 +159,32 @@ Depois siga os passos do Whisper e do Piper abaixo (a pasta é `C:\jarvis\jarvis
 
 ### Abrir a janela do Jarvis (a forma mais fácil)
 
-Dê dois cliques em **`Jarvis-janela.bat`**. Abre uma janela com cinco abas (PAINEL, CONFIGURAR, INSTALAR, APOIAR e CONTATO):
+Dê dois cliques em **`Jarvis-janela.bat`**. Abre uma janela com seis abas (PAINEL, REGISTRO, CONFIGURAR, INSTALAR, APOIAR e CONTATO):
 
 | Aba | O que faz |
 |---|---|
-| **Painel** | Botão **Iniciar escuta** / **Parar escuta**, e o registro do que ele ouviu e fez. Mostra o que falta instalar |
-| **Configurar** | Seu nome, palavra de ativação, voz, chave de busca e as opções, sem editar arquivo. Ao salvar, guarda uma cópia `config.json.bak` |
+| **Painel** | Botão **Iniciar escuta** / **Parar escuta**, um resumo das últimas linhas do registro (clique nele para abrir o registro completo) e o cartão "Do criador". Mostra o que falta instalar |
+| **Registro** | Tudo o que o Jarvis ouviu e fez, com botão **Limpar** |
+| **Configurar** | Seu nome, palavra de ativação, voz, chave de busca, o **fundo da janela** e as opções, sem editar arquivo. Ao salvar, guarda uma cópia `config.json.bak` |
 | **Instalar** | Mostra se Whisper e Piper estão instalados e tem o botão **Instalar agora** |
 | **Apoiar** | QR Code do Pix e do PayPal, com botão para copiar a chave Pix |
-| **Contato** | E-mail, site do criador, versão, aviso de versão nova e link para baixar |
+| **Contato** | E-mail, site do criador, outros apps do criador, versão, aviso de versão nova e link para baixar |
 
 O visual segue o do VideoDesk (azul-ciano sobre fundo escuro, painéis com cantos de mira) e traz, ao fundo, o **rosto animado** (`assets/rosto.gif`), que fica mais claro quando o Jarvis está ouvindo. Para desligar a animação: aba **CONFIGURAR**, desmarque "Animação do rosto" (ou `"janela_animacao": false` no `config.json`).
+
+#### Trocar o fundo da janela
+Em **CONFIGURAR**, na parte **Fundo da janela**, clique em **Escolher arquivo**, escolha um **GIF** (animado), **PNG** ou **JPG** de até 20 MB e clique em **Salvar**. Para voltar ao rosto que vem no Jarvis, clique em **Usar o padrão**.
+
+Também funciona sem a janela: coloque um arquivo `fundo.gif` dentro da pasta `data`.
+
+**Quer usar um vídeo MP4?** Ele precisa virar GIF antes. Com o [ffmpeg](https://ffmpeg.org) instalado, no CMD (veja [Como abrir o CMD](#como-abrir-o-cmd-prompt-de-comando)), na pasta do vídeo:
+```
+ffmpeg -i meu-video.mp4 -an -vf "fps=12,scale=480:-1" fundo.gif
+```
+Quanto menor o GIF, menos memória a janela usa (o rosto que vem no Jarvis tem só 170 KB). Prefira vídeos curtos com fundo escuro, que ficam bonitos atrás do texto.
+
+#### Cartão "Do criador"
+No canto do PAINEL aparece um cartãozinho que divulga os outros apps do criador (PowerOn Remote e VideoDesk), trocando sozinho a cada poucos segundos. Para fechar, clique no **x**. Para desligar de vez, desmarque "Mostrar a divulgação..." em CONFIGURAR (ou `"janela_anuncios": false` no `config.json`). Os botões só abrem os endereços dos apps no navegador.
 
 A janela só liga e desliga o mesmo `ouvir.exe --sempre` dos arquivos `.bat`. Ao fechar a janela, a escuta para.
 
@@ -279,6 +294,8 @@ Todos os campos são opcionais. Exemplo completo:
 | `conversa` | `false` desliga a conversa com IA local |
 | `internet` | `false` desliga a consulta à Wikipédia |
 | `busca_chave` | Chave gratuita do Tavily para buscar na internet inteira (vazio = só Wikipédia) |
+| `janela_fundo` | Caminho de um GIF/PNG/JPG para o fundo da janela (vazio: o rosto que vem no Jarvis) |
+| `janela_anuncios` | `true`: mostra o cartão "Do criador" na janela |
 | `janela_animacao` | `true`: mostra o rosto animado no fundo da janela do Jarvis |
 | `verificar_atualizacao` | `true`: avisa quando há versão nova no GitHub (`false` desliga) |
 | `repositorio` | Repositório do projeto no GitHub (`dono/nome`), usado só no aviso de versão |

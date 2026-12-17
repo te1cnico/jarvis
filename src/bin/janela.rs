@@ -20,7 +20,32 @@ const SITE_URL: &str = "https://informatica-ezequiel.web.app";
 const EMAIL: &str = "te1cnico@gmail.com";
 const EMAIL_URL: &str = "mailto:te1cnico@gmail.com";
 /// A janela só abre estes endereços (nunca um texto digitado).
-const URLS_PERMITIDAS: [&str; 5] = [PAYPAL_URL, PAGINA_URL, DOWNLOAD_URL, SITE_URL, EMAIL_URL];
+const POWERON_URL: &str = "https://poweron-rho.vercel.app";
+const VIDEODESK_URL: &str = "https://github.com/te1cnico/videodesk";
+const URLS_PERMITIDAS: [&str; 7] = [
+    PAYPAL_URL,
+    PAGINA_URL,
+    DOWNLOAD_URL,
+    SITE_URL,
+    EMAIL_URL,
+    POWERON_URL,
+    VIDEODESK_URL,
+];
+/// Divulgação dos apps do criador: (nome, frase, endereço).
+const ANUNCIOS: [(&str, &str, &str); 2] = [
+    (
+        "PowerOn Remote",
+        "Ligue seu PC de qualquer lugar",
+        POWERON_URL,
+    ),
+    (
+        "VideoDesk",
+        "Vídeo animado como papel de parede no Windows 10 e 11",
+        VIDEODESK_URL,
+    ),
+];
+const SEGUNDOS_POR_ANUNCIO: u64 = 9;
+const MAX_FUNDO_BYTES: u64 = 20 * 1024 * 1024;
 /// Animação do fundo (o vídeo do rosto, já reduzido para GIF).
 const ROSTO_GIF: &[u8] = include_bytes!("../../assets/rosto.gif");
 const PROPORCAO_ROSTO: f32 = 16.0 / 9.0;
@@ -93,6 +118,8 @@ struct Campos {
     personalidade: bool,
     verificar_atualizacao: bool,
     animacao: bool,
+    anuncios: bool,
+    fundo: String,
     busca_chave: String,
 }
 
@@ -109,6 +136,8 @@ impl Campos {
             personalidade: c.personalidade,
             verificar_atualizacao: c.verificar_atualizacao,
             animacao: c.janela_animacao,
+            anuncios: c.janela_anuncios,
+            fundo: c.janela_fundo.clone(),
             busca_chave: c.busca_chave.clone(),
         }
     }
@@ -159,7 +188,12 @@ fn mesclar_config(existente: &str, c: &Campos) -> Result<String, String> {
         "verificar_atualizacao".into(),
         json!(c.verificar_atualizacao),
     );
+    if c.fundo.chars().count() > 400 || c.fundo.chars().any(char::is_control) {
+        return Err("o caminho do fundo está inválido".into());
+    }
     obj.insert("janela_animacao".into(), json!(c.animacao));
+    obj.insert("janela_anuncios".into(), json!(c.anuncios));
+    obj.insert("janela_fundo".into(), json!(c.fundo.trim()));
     obj.insert("busca_chave".into(), json!(chave));
     serde_json::to_string_pretty(&v).map_err(|e| e.to_string())
 }
@@ -192,6 +226,98 @@ fn cobrir(area: Rect, proporcao: f32) -> Rect {
         (h * proporcao, h)
     };
     Rect::from_center_size(area.center(), egui::vec2(cw, ch))
+}
+
+/// Qual anúncio mostrar agora (troca a cada alguns segundos).
+fn anuncio_atual(segundos: f64, total: usize) -> usize {
+    if total == 0 {
+        return 0;
+    }
+    (segundos.max(0.0) as u64 / SEGUNDOS_POR_ANUNCIO) as usize % total
+}
+
+/// O arquivo serve de fundo? (GIF, PNG ou JPG, existente e de tamanho razoável).
+fn validar_fundo(p: &Path) -> Result<String, String> {
+    let ext = p
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_lowercase)
+        .unwrap_or_default();
+    if !["gif", "png", "jpg", "jpeg"].contains(&ext.as_str()) {
+        return Err(
+            "escolha um arquivo GIF, PNG ou JPG (vídeo MP4 precisa virar GIF antes; veja o README)"
+                .into(),
+        );
+    }
+    let meta = std::fs::metadata(p).map_err(|_| "não achei esse arquivo".to_string())?;
+    if !meta.is_file() {
+        return Err("isso não é um arquivo".into());
+    }
+    if meta.len() > MAX_FUNDO_BYTES {
+        return Err("arquivo grande demais (máximo 20 MB). Reduza o GIF".into());
+    }
+    Ok(ext)
+}
+
+/// Fundo escolhido pelo usuário, já lido da pasta.
+struct Fundo {
+    uri: String,
+    bytes: std::sync::Arc<[u8]>,
+    proporcao: f32,
+}
+
+fn carregar_fundo(raiz: &Path, escolhido: &str) -> Option<Fundo> {
+    let caminho = if escolhido.trim().is_empty() {
+        raiz.join("data").join("fundo.gif")
+    } else {
+        PathBuf::from(escolhido.trim())
+    };
+    let ext = validar_fundo(&caminho).ok()?;
+    let bytes = std::fs::read(&caminho).ok()?;
+    let proporcao = image::ImageReader::new(std::io::Cursor::new(&bytes))
+        .with_guessed_format()
+        .ok()
+        .and_then(|r| r.into_dimensions().ok())
+        .filter(|(w, h)| *w > 0 && *h > 0)
+        .map(|(w, h)| w as f32 / h as f32)
+        .unwrap_or(PROPORCAO_ROSTO);
+    let marca = std::fs::metadata(&caminho)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_secs());
+    Some(Fundo {
+        uri: format!("bytes://fundo-{}-{marca}.{ext}", bytes.len()),
+        bytes: bytes.into(),
+        proporcao,
+    })
+}
+
+/// Abre a janela "Abrir arquivo" do Windows (script fixo, sem nada digitado) e devolve o caminho.
+fn escolher_arquivo() -> Result<Option<String>, String> {
+    if !cfg!(windows) {
+        return Err(
+            "a escolha de arquivo só existe no Windows. Coloque o GIF em data/fundo.gif".into(),
+        );
+    }
+    let script = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; \
+        Add-Type -AssemblyName System.Windows.Forms; \
+        $d=New-Object System.Windows.Forms.OpenFileDialog; \
+        $d.Title='Escolha o fundo do Jarvis'; \
+        $d.Filter='Imagens (*.gif;*.png;*.jpg;*.jpeg)|*.gif;*.png;*.jpg;*.jpeg'; \
+        if($d.ShowDialog() -eq 'OK'){Write-Output $d.FileName}";
+    let mut cmd = Command::new("powershell");
+    cmd.args(["-NoProfile", "-STA", "-Command", script]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    let saida = cmd
+        .output()
+        .map_err(|e| format!("não consegui abrir a janela de arquivos: {e}"))?;
+    let texto = String::from_utf8_lossy(&saida.stdout).trim().to_string();
+    Ok(if texto.is_empty() { None } else { Some(texto) })
 }
 
 // ---------- visual (HUD, no estilo do VideoDesk) ----------
@@ -332,11 +458,22 @@ fn botao(ui: &mut egui::Ui, texto: &str, cor: Color32) -> egui::Response {
     )
 }
 
+fn cor_da_linha(l: &str) -> Color32 {
+    match tipo_linha(l) {
+        Tipo::Ouvido => CIANO_FORTE,
+        Tipo::Comando => VERDE,
+        Tipo::Erro => VERMELHO,
+        Tipo::Aviso => ALERTA,
+        Tipo::Normal => TEXTO,
+    }
+}
+
 // ---------- a janela ----------
 
 #[derive(PartialEq, Clone, Copy)]
 enum Aba {
     Painel,
+    Registro,
     Config,
     Instalar,
     Apoiar,
@@ -357,6 +494,11 @@ struct Janela {
     rx_versao: Receiver<Result<Option<jarvis::atualizacao::Nova>, String>>,
     verificando: bool,
     config_repo: String,
+    fundo: Option<Fundo>,
+    tx_fundo: Sender<Result<Option<String>, String>>,
+    rx_fundo: Receiver<Result<Option<String>, String>>,
+    escolhendo: bool,
+    anuncio_fechado: bool,
 }
 
 impl Janela {
@@ -369,6 +511,8 @@ impl Janela {
             .unwrap_or_else(|| raiz.clone());
         let (tx, rx) = channel();
         let (tx_v, rx_v) = channel();
+        let (tx_fundo, rx_fundo) = channel();
+        let fundo = carregar_fundo(&raiz, &config.janela_fundo);
         let mut j = Janela {
             raiz,
             pasta_exe,
@@ -383,6 +527,11 @@ impl Janela {
             rx_versao: rx_v,
             verificando: false,
             config_repo: config.repositorio.clone(),
+            fundo,
+            tx_fundo,
+            rx_fundo,
+            escolhendo: false,
+            anuncio_fechado: false,
         };
         if config.verificar_atualizacao {
             j.verificando = true;
@@ -566,29 +715,107 @@ impl Janela {
                 format!("Há uma versão nova do Jarvis: {v}. Veja a aba CONTATO."),
             );
         }
-        // deixa o rosto aparecer na parte de cima e põe o registro embaixo
-        let alt_log = (ui.available_height() * 0.44).max(140.0);
-        ui.add_space((ui.available_height() - alt_log - 40.0).max(0.0));
-        titulo(ui, "O que o Jarvis ouviu e fez");
-        painel(ui, 185, |ui| {
+        // o rosto fica livre na parte de cima; embaixo, um resumo do registro (clique para abrir tudo)
+        let alt = (ui.available_height() - 112.0).max(0.0);
+        ui.add_space(alt);
+        titulo(ui, "Último registro (clique para ver tudo)");
+        let r = egui::Frame::none()
+            .fill(vidro(190))
+            .stroke(linha(1.0, ciano_a(70)))
+            .inner_margin(Margin::same(10.0))
+            .show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                let inicio = self.linhas.len().saturating_sub(3);
+                for l in &self.linhas[inicio..] {
+                    ui.add(
+                        egui::Label::new(RichText::new(l).monospace().color(cor_da_linha(l)))
+                            .truncate(),
+                    );
+                }
+            })
+            .response;
+        cantos(ui.painter(), r.rect);
+        let clique = ui.interact(r.rect, ui.id().with("abrir_registro"), egui::Sense::click());
+        if clique
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .clicked()
+        {
+            self.aba = Aba::Registro;
+        }
+    }
+
+    fn aba_registro(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            titulo(ui, "O que o Jarvis ouviu e fez");
+            if ui.small_button("LIMPAR").clicked() {
+                self.linhas.clear();
+            }
+        });
+        let alt = (ui.available_height() - 24.0).max(100.0);
+        painel(ui, 200, |ui| {
             egui::ScrollArea::vertical()
                 .stick_to_bottom(true)
                 .auto_shrink([false, false])
-                .max_height((alt_log - 60.0).max(80.0))
+                .max_height(alt - 30.0)
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
+                    if self.linhas.is_empty() {
+                        ui.label(RichText::new("(vazio)").color(TEXTO_FRACO));
+                    }
                     for l in &self.linhas {
-                        let cor = match tipo_linha(l) {
-                            Tipo::Ouvido => CIANO_FORTE,
-                            Tipo::Comando => VERDE,
-                            Tipo::Erro => VERMELHO,
-                            Tipo::Aviso => ALERTA,
-                            Tipo::Normal => TEXTO,
-                        };
-                        ui.label(RichText::new(l).monospace().color(cor));
+                        ui.label(RichText::new(l).monospace().color(cor_da_linha(l)));
                     }
                 });
         });
+    }
+
+    /// Cartão pequeno que divulga os apps do criador. Troca sozinho a cada poucos segundos.
+    fn anuncio(&mut self, ctx: &egui::Context) {
+        if !self.campos.anuncios || self.anuncio_fechado || self.aba != Aba::Painel {
+            return;
+        }
+        let i = anuncio_atual(ctx.input(|e| e.time), ANUNCIOS.len());
+        let (nome, frase, url) = ANUNCIOS[i];
+        let mut abrir = false;
+        let mut fechar = false;
+        egui::Area::new(egui::Id::new("anuncio"))
+            .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-16.0, 150.0))
+            .order(egui::Order::Foreground)
+            .show(ctx, |ui| {
+                let r = egui::Frame::none()
+                    .fill(vidro(225))
+                    .stroke(linha(1.0, ciano_a(120)))
+                    .inner_margin(Margin::same(10.0))
+                    .show(ui, |ui| {
+                        ui.set_width(230.0);
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new("DO CRIADOR").color(TEXTO_FRACO).size(11.0));
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if ui.small_button("x").clicked() {
+                                        fechar = true;
+                                    }
+                                },
+                            );
+                        });
+                        ui.label(RichText::new(nome).color(CIANO_FORTE).strong().size(17.0));
+                        ui.label(RichText::new(frase).size(14.0));
+                        ui.add_space(2.0);
+                        if botao(ui, "Conhecer", CIANO).clicked() {
+                            abrir = true;
+                        }
+                    });
+                cantos(ui.painter(), r.response.rect);
+            });
+        if abrir {
+            if let Err(e) = abrir_permitido(url) {
+                self.aviso = e;
+            }
+        }
+        if fechar {
+            self.anuncio_fechado = true;
+        }
     }
 
     fn aba_config(&mut self, ui: &mut egui::Ui) {
@@ -643,9 +870,42 @@ impl Janela {
                 &mut self.campos.verificar_atualizacao,
                 "Avisar quando houver versão nova",
             );
+            ui.checkbox(&mut self.campos.animacao, "Animação no fundo desta janela");
             ui.checkbox(
-                &mut self.campos.animacao,
-                "Animação do rosto no fundo desta janela",
+                &mut self.campos.anuncios,
+                "Mostrar a divulgação dos outros apps do criador",
+            );
+            ui.add_space(4.0);
+            titulo(ui, "Fundo da janela");
+            let atual = if self.campos.fundo.trim().is_empty() {
+                "o rosto que vem no Jarvis".to_string()
+            } else {
+                self.campos.fundo.clone()
+            };
+            ui.label(RichText::new(format!("Agora: {atual}")).color(TEXTO_FRACO));
+            ui.horizontal(|ui| {
+                let rotulo = if self.escolhendo {
+                    "Escolhendo..."
+                } else {
+                    "Escolher arquivo"
+                };
+                if botao(ui, rotulo, CIANO).clicked() && !self.escolhendo {
+                    self.escolhendo = true;
+                    let tx = self.tx_fundo.clone();
+                    std::thread::spawn(move || {
+                        let _ = tx.send(escolher_arquivo());
+                    });
+                }
+                if botao(ui, "Usar o padrão", CIANO).clicked() {
+                    self.campos.fundo.clear();
+                    self.fundo = carregar_fundo(&self.raiz, "");
+                    self.aviso = "Fundo padrão. Clique em SALVAR para manter.".into();
+                }
+            });
+            ui.label(
+                RichText::new("Aceita GIF (animado), PNG ou JPG, até 20 MB. Vídeo MP4 precisa virar GIF antes (veja o README).")
+                    .color(TEXTO_FRACO)
+                    .size(12.5),
             );
             ui.add_space(6.0);
             if botao(ui, "Salvar", VERDE).clicked() {
@@ -754,6 +1014,17 @@ impl Janela {
         });
         ui.add_space(10.0);
         painel(ui, 195, |ui| {
+            titulo(ui, "Outros apps do criador");
+            for (nome, frase, url) in ANUNCIOS {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(nome).color(CIANO_FORTE).strong());
+                    ui.label(frase);
+                    self.botao_link(ui, "Abrir", url);
+                });
+            }
+        });
+        ui.add_space(10.0);
+        painel(ui, 195, |ui| {
             titulo(ui, "Sobre");
             ui.label(
                 RichText::new(format!("JARVIS {}", jarvis::atualizacao::versao_atual()))
@@ -779,16 +1050,27 @@ impl Janela {
         });
     }
 
-    /// O rosto animado atrás de tudo. Fica mais claro quando o Jarvis está ouvindo.
+    /// A animação atrás de tudo (o rosto, ou o arquivo que você escolheu).
+    /// Fica mais clara quando o Jarvis está ouvindo.
     fn fundo(&self, ui: &mut egui::Ui) {
         if !self.campos.animacao {
             return;
         }
         let brilho = if self.filho.is_some() { 175 } else { 105 };
         let area = ui.clip_rect();
-        egui::Image::from_bytes("bytes://rosto.gif", ROSTO_GIF)
+        let (imagem, proporcao) = match &self.fundo {
+            Some(f) => (
+                egui::Image::from_bytes(f.uri.clone(), f.bytes.clone()),
+                f.proporcao,
+            ),
+            None => (
+                egui::Image::from_bytes("bytes://rosto.gif", ROSTO_GIF),
+                PROPORCAO_ROSTO,
+            ),
+        };
+        imagem
             .tint(Color32::from_gray(brilho))
-            .paint_at(ui, cobrir(area, PROPORCAO_ROSTO));
+            .paint_at(ui, cobrir(area, proporcao));
     }
 }
 
@@ -801,6 +1083,22 @@ impl eframe::App for Janela {
             self.verificando = false;
             if let Ok(Some(nova)) = r {
                 self.versao_nova = Some(nova.versao);
+            }
+        }
+        while let Ok(r) = self.rx_fundo.try_recv() {
+            self.escolhendo = false;
+            match r {
+                Ok(Some(caminho)) => match validar_fundo(Path::new(&caminho)) {
+                    Ok(_) => {
+                        self.campos.fundo = caminho.clone();
+                        self.fundo = carregar_fundo(&self.raiz, &caminho);
+                        self.aviso =
+                            "Fundo trocado. Clique em SALVAR (aba CONFIGURAR) para manter.".into();
+                    }
+                    Err(e) => self.aviso = e,
+                },
+                Ok(None) => {}
+                Err(e) => self.aviso = e,
             }
         }
         if let Some(c) = &mut self.filho {
@@ -827,6 +1125,7 @@ impl eframe::App for Janela {
                     ui.add_space(14.0);
                     for (a, nome) in [
                         (Aba::Painel, "PAINEL"),
+                        (Aba::Registro, "REGISTRO"),
                         (Aba::Config, "CONFIGURAR"),
                         (Aba::Instalar, "INSTALAR"),
                         (Aba::Apoiar, "APOIAR"),
@@ -901,6 +1200,7 @@ impl eframe::App for Janela {
                 self.fundo(ui);
                 match self.aba {
                     Aba::Painel => self.aba_painel(ui),
+                    Aba::Registro => self.aba_registro(ui),
                     Aba::Config => {
                         egui::ScrollArea::vertical().show(ui, |ui| self.aba_config(ui));
                     }
@@ -911,6 +1211,7 @@ impl eframe::App for Janela {
                     Aba::Contato => self.aba_contato(ui),
                 }
             });
+        self.anuncio(ctx);
         // anima o fundo (e atualiza o registro) sem gastar CPU à toa
         let intervalo = if self.campos.animacao { 70 } else { 250 };
         ctx.request_repaint_after(Duration::from_millis(intervalo));
@@ -1019,6 +1320,68 @@ mod testes {
         let larga = Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1600.0, 400.0));
         let r = cobrir(larga, 16.0 / 9.0);
         assert!(r.contains_rect(larga));
+    }
+
+    #[test]
+    fn anuncio_troca_com_o_tempo() {
+        assert_eq!(anuncio_atual(0.0, 2), 0);
+        assert_eq!(anuncio_atual(8.9, 2), 0);
+        assert_eq!(anuncio_atual(9.0, 2), 1);
+        assert_eq!(anuncio_atual(18.0, 2), 0);
+        assert_eq!(anuncio_atual(5.0, 0), 0);
+        assert_eq!(anuncio_atual(-3.0, 2), 0);
+    }
+
+    #[test]
+    fn os_anuncios_so_apontam_para_enderecos_permitidos() {
+        for (_, _, url) in ANUNCIOS {
+            assert!(URLS_PERMITIDAS.contains(&url));
+            assert!(url.starts_with("https://"));
+        }
+    }
+
+    #[test]
+    fn valida_o_arquivo_de_fundo() {
+        let base = std::env::temp_dir().join(format!("jarvis_fundo_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let gif = base.join("a.GIF");
+        std::fs::write(&gif, b"GIF89a").unwrap();
+        assert_eq!(validar_fundo(&gif).unwrap(), "gif");
+        assert!(validar_fundo(&base.join("b.mp4")).is_err());
+        assert!(validar_fundo(&base.join("nao_existe.gif")).is_err());
+        assert!(validar_fundo(&base).is_err());
+        let grande = base.join("g.png");
+        let f = std::fs::File::create(&grande).unwrap();
+        f.set_len(MAX_FUNDO_BYTES + 1).unwrap();
+        assert!(validar_fundo(&grande).is_err());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn carrega_o_fundo_padrao_da_pasta_data() {
+        let raiz = std::env::temp_dir().join(format!("jarvis_fundo2_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        std::fs::create_dir_all(raiz.join("data")).unwrap();
+        assert!(carregar_fundo(&raiz, "").is_none());
+        std::fs::write(raiz.join("data").join("fundo.gif"), ROSTO_GIF).unwrap();
+        let f = carregar_fundo(&raiz, "").unwrap();
+        assert!((f.proporcao - 16.0 / 9.0).abs() < 0.01);
+        assert!(f.uri.ends_with(".gif"));
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn config_guarda_fundo_e_anuncios() {
+        let mut c = campos();
+        c.fundo = "C:\\Users\\Ana\\fundo.gif".into();
+        c.anuncios = false;
+        let v: Value = serde_json::from_str(&mesclar_config("", &c).unwrap()).unwrap();
+        assert_eq!(v["janela_anuncios"], false);
+        assert_eq!(v["janela_fundo"], "C:\\Users\\Ana\\fundo.gif");
+        let mut c = campos();
+        c.fundo = "a\nb".into();
+        assert!(mesclar_config("", &c).is_err());
     }
 
     #[test]
