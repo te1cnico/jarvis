@@ -12,7 +12,6 @@ if not exist "%DEST%" mkdir "%DEST%"
 copy /y target\release\ouvir.exe "%DEST%\" >nul
 copy /y target\release\jarvis.exe "%DEST%\" >nul
 copy /y portatil\*.bat "%DEST%\" >nul
-copy /y portatil\*.ps1 "%DEST%\" >nul
 robocopy data "%DEST%\data" /E /NFL /NDL /NJH /NJS >nul
 if exist whisper robocopy whisper "%DEST%\whisper" /E /NFL /NDL /NJH /NJS >nul
 if exist piper robocopy piper "%DEST%\piper" /E /NFL /NDL /NJH /NJS >nul

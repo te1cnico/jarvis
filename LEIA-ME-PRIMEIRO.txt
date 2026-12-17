@@ -16,19 +16,13 @@ PRIMEIROS PASSOS (leva uns 15 minutos)
    clique em "Mais informacoes" e depois em "Executar assim mesmo".
    (O programa e novo e nao tem assinatura paga. O codigo e aberto no GitHub.)
 
-3) INSTALE A VOZ E O RECONHECIMENTO (so uma vez, precisa de internet).
-   Se o antivirus reclamar, adicione ESTA pasta as excecoes dele
-   (so a pasta, nunca o disco inteiro).
-   Dois cliques em  Instalar-Whisper-e-Piper.bat
-   Ele baixa sozinho o Whisper e o Piper (cerca de 600 MB, 5 a 20 minutos)
-   e termina com a palavra PRONTO. Nao feche a janela antes.
-   Se der erro, o passo a passo manual esta no README.md.
-   Sem isso, Jarvis-voz.bat e Jarvis-sempre.bat mostram
-   "nao achei o whisper-cli.exe".
+3) BAIXE A VOZ E O RECONHECIMENTO (so uma vez, precisa de internet).
+   Eles nao vem no zip porque sao grandes e tem licenca propria.
+   O passo a passo, com os links, esta no README.md desta pasta,
+   nas secoes "Whisper" e "Piper".
+   Ao final, esta pasta deve ter as pastas  whisper  e  piper.
 
 4) USE.
-   Jarvis-janela.bat  -> a janela do Jarvis (recomendado): botao Iniciar escuta,
-                         configuracoes, instalacao e apoio ao projeto.
    Jarvis-sempre.bat  -> fica ouvindo. Diga:  "computador, abre o Word"
    Jarvis-voz.bat     -> aperte Enter e fale.
 
@@ -49,12 +43,6 @@ ATUALIZACOES
 INICIAR COM O WINDOWS
    Ativar:     dois cliques em Ativar-inicio-com-windows.bat
    Desativar:  dois cliques em Desativar-inicio-com-windows.bat
-
-APOIE O PROJETO (opcional)
-   O Jarvis e gratuito. Quem quiser apoiar encontra o Pix e o PayPal na aba
-   "APOIAR" da janela, ou no README.md.
-
-CONTATO: te1cnico@gmail.com (tambem na aba CONTATO da janela).
 
 PROBLEMAS?  Veja "Solucao de problemas" no README.md ou abra um pedido de
 ajuda (Issue) na pagina do projeto no GitHub.

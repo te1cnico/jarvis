@@ -112,9 +112,8 @@ Escolha **uma** das duas opções.
 2. Em **Assets**, clique em **Jarvis-windows.zip** para baixar.
 3. Clique com o botão direito no arquivo baixado, **Extrair tudo...**, e escolha uma pasta simples, como `C:\jarvis`. Vai ficar `C:\jarvis\Jarvis`.
 4. Leia o arquivo **LEIA-ME-PRIMEIRO.txt** dentro da pasta.
-5. **Antes de abrir o Jarvis**, se o seu antivírus reclamar, adicione a pasta do Jarvis às exceções do antivírus (só a pasta, nunca o disco inteiro).
-6. Dê dois cliques em **Instalar-Whisper-e-Piper.bat**. Ele baixa sozinho o Whisper (reconhecimento de voz) e o Piper (a voz masculina), cerca de 600 MB. Precisa de internet, leva de 5 a 20 minutos e termina com "PRONTO!". Se der erro, siga o passo a passo manual de [Whisper](#whisper-reconhecimento-de-voz) e [Piper](#piper-voz) abaixo.
-7. Dê dois cliques em `Jarvis-texto.bat` para testar sem voz, e depois em `Jarvis-sempre.bat` ou `Jarvis-voz.bat`.
+5. Baixe o **Whisper** e o **Piper** (passos [Whisper](#whisper-reconhecimento-de-voz) e [Piper](#piper-voz) abaixo). Eles não vêm no pacote porque são grandes e têm licença própria. Ficam em `C:\jarvis\Jarvis\whisper` e `C:\jarvis\Jarvis\piper`.
+6. Dê dois cliques em `Jarvis-texto.bat` para testar sem voz, e depois em `Jarvis-sempre.bat` ou `Jarvis-voz.bat`.
 
 > O Windows pode mostrar "O Windows protegeu o computador" (SmartScreen) por ser um programa novo e sem assinatura paga. O código-fonte está neste repositório. Se confiar, clique em **Mais informações** e depois em **Executar assim mesmo**. Se o antivírus bloquear, adicione só a pasta do Jarvis às exceções, nunca o disco inteiro.
 
@@ -144,9 +143,6 @@ Demora vários minutos na primeira vez. Espere aparecer `Finished release`. Os p
 Depois siga os passos do Whisper e do Piper abaixo (a pasta é `C:\jarvis\jarvis\whisper` e `...\piper`).
 
 ### Whisper (reconhecimento de voz)
-
-*(O pacote pronto já tem o `Instalar-Whisper-e-Piper.bat`, que faz os passos de Whisper e Piper sozinho. Use os passos abaixo se ele falhar ou se você compilou o projeto.)*
-
 1. Em <https://github.com/ggml-org/whisper.cpp/releases> baixe o pacote **binário** para Windows x64 (`whisper-bin-x64.zip`). Não é o "Source code".
 2. Extraia dentro da pasta `whisper\` do Jarvis (o programa `whisper-cli.exe` pode ficar em uma subpasta, ex.: `whisper\Release\`).
 3. Coloque o modelo `ggml-small.bin` na mesma pasta `whisper\`. Os modelos estão em <https://huggingface.co/ggerganov/whisper.cpp>. Use o botão de **download** do arquivo (é grande, cerca de 470 MB).
@@ -157,28 +153,11 @@ Depois siga os passos do Whisper e do Piper abaixo (a pasta é `C:\jarvis\jarvis
 
 > Dica: no Hugging Face, use o botão de **download** do arquivo, não o "abrir" (que mostra o texto do JSON no navegador).
 
-### Abrir a janela do Jarvis (a forma mais fácil)
-
-Dê dois cliques em **`Jarvis-janela.bat`**. Abre uma janela com cinco abas (PAINEL, CONFIGURAR, INSTALAR, APOIAR e CONTATO):
-
-| Aba | O que faz |
-|---|---|
-| **Painel** | Botão **Iniciar escuta** / **Parar escuta**, e o registro do que ele ouviu e fez. Mostra o que falta instalar |
-| **Configurar** | Seu nome, palavra de ativação, voz, chave de busca e as opções, sem editar arquivo. Ao salvar, guarda uma cópia `config.json.bak` |
-| **Instalar** | Mostra se Whisper e Piper estão instalados e tem o botão **Instalar agora** |
-| **Apoiar** | QR Code do Pix e do PayPal, com botão para copiar a chave Pix |
-| **Contato** | E-mail, site do criador, versão, aviso de versão nova e link para baixar |
-
-O visual segue o do VideoDesk (azul-ciano sobre fundo escuro, painéis com cantos de mira) e traz, ao fundo, o **rosto animado** (`assets/rosto.gif`), que fica mais claro quando o Jarvis está ouvindo. Para desligar a animação: aba **CONFIGURAR**, desmarque "Animação do rosto" (ou `"janela_animacao": false` no `config.json`).
-
-A janela só liga e desliga o mesmo `ouvir.exe --sempre` dos arquivos `.bat`. Ao fechar a janela, a escuta para.
-
-### Abrir o Jarvis pelos arquivos `.bat`
+### Abrir o Jarvis
 Dê dois cliques em um destes arquivos (não precisa de CMD):
 
 | Arquivo | Para quê |
 |---|---|
-| `Jarvis-janela.bat` | A janela do Jarvis (recomendado) |
 | `Jarvis-voz.bat` | Modo Enter: aperte Enter e fale |
 | `Jarvis-sempre.bat` | Sempre ouvindo: diga "computador, ..." |
 | `Jarvis-texto.bat` | Sem voz: você digita os comandos (ótimo para testar) |
@@ -260,7 +239,6 @@ Todos os campos são opcionais. Exemplo completo:
   "internet": true,
   "busca_chave": "",
   "verificar_atualizacao": true,
-  "janela_animacao": true,
   "repositorio": "te1cnico/jarvis",
   "ia_modelo": "qwen2.5:3b",
   "ia_endereco": "http://127.0.0.1:11434"
@@ -279,7 +257,6 @@ Todos os campos são opcionais. Exemplo completo:
 | `conversa` | `false` desliga a conversa com IA local |
 | `internet` | `false` desliga a consulta à Wikipédia |
 | `busca_chave` | Chave gratuita do Tavily para buscar na internet inteira (vazio = só Wikipédia) |
-| `janela_animacao` | `true`: mostra o rosto animado no fundo da janela do Jarvis |
 | `verificar_atualizacao` | `true`: avisa quando há versão nova no GitHub (`false` desliga) |
 | `repositorio` | Repositório do projeto no GitHub (`dono/nome`), usado só no aviso de versão |
 | `ia_modelo` | Modelo do Ollama |
@@ -419,8 +396,6 @@ Se o antivírus bloquear um executável, **confira o SHA256** com o do site ofic
 | Programa não aparece | Digite `apps`. Se não estiver lá, cadastre em `data/programas.json` |
 | "Aviso: config inválido" | Erro de vírgula/aspas no `config.json` |
 | Voz robótica ou baixa | `voz` deve ser `"piper"`; confira se `piper\piper\piper.exe` e a voz `.onnx` existem |
-| "não achei o whisper-cli.exe" | O Whisper não está instalado: rode `Instalar-Whisper-e-Piper.bat` |
-| A voz é de mulher | Está usando a voz do Windows porque o Piper não está instalado. Rode `Instalar-Whisper-e-Piper.bat` (a voz do Piper, faber, é masculina) |
 | `[IA local indisponível]` | Ollama fechado ou modelo não baixado: `ollama pull NOME` |
 | Resposta da IA errada | Modelos pequenos inventam; use "na internet" ou um modelo maior |
 | Antivírus quarantenou arquivo | Veja a seção de segurança |
@@ -444,7 +419,6 @@ jarvis/
 └─ src/
    ├─ lib.rs                 cérebro (TF-IDF + regressão logística), negação
    ├─ main.rs                modo texto
-   ├─ bin/janela.rs          janela (egui): liga/desliga a escuta, configurações, instalação, apoio
    ├─ bin/ouvir.rs           modo voz (microfone, Whisper)
    ├─ atualizacao.rs         aviso de versão nova (só lê o número da última versão no GitHub)
    ├─ terminal.rs            fluxo principal: cada frase passa por aqui
@@ -504,8 +478,6 @@ O que eu procuro:
 
 ### Quer ajudar com uma contribuição em dinheiro?
 
-(Também aparece na aba **Apoie** da janela do Jarvis.)
-
 Se o projeto te ajudou e você quiser apoiar o desenvolvimento, é totalmente opcional:
 
 - **Chave Pix (aleatória):** `daaa8782-8873-4947-8933-a44ccd2612cc`
@@ -513,13 +485,9 @@ Se o projeto te ajudou e você quiser apoiar o desenvolvimento, é totalmente op
 
 <img src="docs/pix-qrcode.jpg" alt="QR Code Pix para apoiar o projeto" width="260">
 
-- **PayPal** (de qualquer país): <https://www.paypal.com/qrcodes/p2pqrc/PBJX3EJMY9RBL>
+Confira o nome do recebedor no app do seu banco antes de confirmar. O dinheiro não dá direito a suporte nem a funções específicas.
 
-<img src="docs/paypal-qrcode.png" alt="QR Code PayPal para apoiar o projeto" width="260">
-
-Confira o nome do recebedor (Ezequiel Schuster) no app do seu banco ou do PayPal antes de confirmar. O dinheiro não dá direito a suporte nem a funções específicas.
-
-> **Aviso de segurança:** estes são os únicos dados de pagamento do repositório (uma chave Pix aleatória e um QR do PayPal), destinados a receber apoio. Nunca publique outras chaves, tokens, certificados nem dados de clientes. Use dados fictícios nos exemplos.
+> **Aviso de segurança:** esta é a única chave Pix do repositório, e é uma chave aleatória destinada a receber apoio. Nunca publique outras chaves, tokens, certificados nem dados de clientes. Use dados fictícios nos exemplos.
 
 ### Melhorias que eu gostaria de receber no Jarvis
 - Palavra de ativação dedicada (wake word) mais leve que o Whisper contínuo.
@@ -536,7 +504,7 @@ Confira o nome do recebedor (Ezequiel Schuster) no app do seu banco ou do PayPal
 2. Faça um fork, crie uma branch e rode `cargo fmt`, `cargo clippy --all-targets` e `cargo test` antes do pull request.
 3. Todo comando novo precisa de teste e de entrada em lista fixa.
 
-Contato: **te1cnico@gmail.com** (também na aba **CONTATO** da janela do Jarvis) ou abra um *Issue* na página do projeto. Site do criador: <https://informatica-ezequiel.web.app>.
+Contato: *(coloque aqui seu e-mail ou o link de Discussions do repositório)*.
 
 ## Antes de subir para o GitHub
 

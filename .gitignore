@@ -32,7 +32,6 @@ data/usados.txt
 data/nao_entendi.txt
 data/dica.txt
 data/voz.txt
-data/*.bak
 
 # segredos: NUNCA publique chaves, tokens ou certificados
 *.key
