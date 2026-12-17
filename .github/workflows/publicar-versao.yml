@@ -33,8 +33,9 @@ jobs:
         shell: bash
         run: |
           mkdir -p Jarvis/data
-          cp target/release/ouvir.exe target/release/jarvis.exe Jarvis/
-          cp portatil/Jarvis-voz.bat portatil/Jarvis-sempre.bat portatil/Jarvis-texto.bat Jarvis/
+          cp target/release/ouvir.exe target/release/jarvis.exe target/release/janela.exe Jarvis/
+          cp portatil/Jarvis-janela.bat portatil/Jarvis-voz.bat portatil/Jarvis-sempre.bat portatil/Jarvis-texto.bat Jarvis/
+          cp portatil/Instalar-Whisper-e-Piper.bat portatil/Instalar-Whisper-e-Piper.ps1 Jarvis/
           cp portatil/Ativar-inicio-com-windows.bat portatil/Desativar-inicio-com-windows.bat Jarvis/
           cp data/comandos.padrao.json data/sites.padrao.json data/config.exemplo.json Jarvis/data/
           cp LICENSE README.md LEIA-ME-PRIMEIRO.txt Jarvis/
@@ -46,7 +47,7 @@ jobs:
             echo "## Conferir o download (SHA256)"
             echo "Se o antivírus reclamar, compare o SHA256 do arquivo extraído com o abaixo (no CMD: \`certutil -hashfile ouvir.exe SHA256\`)."
             echo '```'
-            (cd Jarvis && sha256sum ouvir.exe jarvis.exe)
+            (cd Jarvis && sha256sum ouvir.exe jarvis.exe janela.exe)
             echo '```'
             echo "O Jarvis não tem assinatura digital paga, por isso alguns antivírus o marcam como suspeito sem motivo (falso positivo). O código-fonte e o robô que compila estão neste repositório."
           } > notas.md
