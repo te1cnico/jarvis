@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 #[cfg(windows)]
 const SCRIPT: &str = "Add-Type -AssemblyName System.Speech; \
 $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; \
-$v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -eq 'pt-BR' } | Select-Object -First 1; \
+$v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -eq 'pt-BR' } | Sort-Object { $_.VoiceInfo.Gender -ne 'Male' } | Select-Object -First 1; \
 if ($v) { $s.SelectVoice($v.VoiceInfo.Name) }; \
 $s.Speak($env:JARVIS_FALA)";
 
